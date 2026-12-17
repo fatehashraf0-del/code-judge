@@ -1,5 +1,6 @@
 import os
 
+from .problems import staff_router, student_router
 import psycopg
 from fastapi import Depends, FastAPI
 
@@ -9,6 +10,8 @@ from .models import User
 
 app = FastAPI(title="Online Code Judge")
 app.include_router(auth_router)
+app.include_router(staff_router)
+app.include_router(student_router)
 
 
 def check_database() -> str:
