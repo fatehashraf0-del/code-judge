@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer,
+                        String, Text, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -67,3 +68,56 @@ class ProblemTestCase(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     problem: Mapped["Problem"] = relationship(back_populates="tests")
+
+
+_ACTIVE = text("status IN ('queued', 'running')")
+
+
+class Submission(Base):
+    """One submission is also one job in the queue (status queued -> running -> finished)."""
+
+    __tablename__ = "submissions"
+    __table_args__ = (
+        # The database itself guarantees: one active submission per student per problem.
+        Index("uq_one_active_submission", "user_id", "problem_id", unique=True,
+              postgresql_where=_ACTIVE, sqlite_where=_ACTIVE),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id"), index=True)
+    language: Mapped[str] = mapped_column(String(20))
+    code: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    verdict: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    passed_count: Mapped[int] = mapped_column(Integer, default=0)
+    total_count: Mapped[int] = mapped_column(Integer, default=0)
+    score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    time_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    results: Mapped[list["SubmissionResult"]] = relationship(
+        cascade="all, delete-orphan", order_by="SubmissionResult.position"
+    )
+
+
+class SubmissionResult(Base):
+    """Result of one test case. Note: the program's output is NOT stored here."""
+
+    __tablename__ = "submission_results"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    submission_id: Mapped[int] = mapped_column(
+        ForeignKey("submissions.id", ondelete="CASCADE"), index=True
+    )
+    test_case_id: Mapped[int | None] = mapped_column(
+        ForeignKey("test_cases.id", ondelete="SET NULL"), nullable=True
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    is_public: Mapped[bool] = mapped_column(Boolean)
+    verdict: Mapped[str] = mapped_column(String(30))
+    time_ms: Mapped[int] = mapped_column(Integer, default=0)
+    stderr: Mapped[str] = mapped_column(Text, default="")  # staff only, and public tests only for students

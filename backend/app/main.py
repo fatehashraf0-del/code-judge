@@ -1,17 +1,22 @@
 import os
 
-from .problems import staff_router, student_router
 import psycopg
 from fastapi import Depends, FastAPI
 
 from .auth import router as auth_router
 from .deps import require_role
 from .models import User
+from .problems import staff_router as problems_staff_router
+from .problems import student_router as problems_student_router
+from .submissions import staff_router as submissions_staff_router
+from .submissions import student_router as submissions_student_router
 
 app = FastAPI(title="Online Code Judge")
 app.include_router(auth_router)
-app.include_router(staff_router)
-app.include_router(student_router)
+app.include_router(problems_staff_router)
+app.include_router(problems_student_router)
+app.include_router(submissions_student_router)
+app.include_router(submissions_staff_router)
 
 
 def check_database() -> str:

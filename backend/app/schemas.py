@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -121,3 +122,76 @@ class ProblemStudentOut(BaseModel):
     marks: int
     starter_code: dict[str, str]
     public_tests: list[PublicTestOut]
+
+
+# ----- Submissions -----
+class SubmitIn(BaseModel):
+    language: Literal["python"]  # more languages are added together with the compiled runners
+    code: str = Field(min_length=1, max_length=64_000)
+
+
+# What a STUDENT sees: verdicts and counts only. Never hidden input or expected output.
+class StudentResultOut(BaseModel):
+    position: int
+    is_public: bool
+    verdict: str
+    time_ms: int
+
+
+class SubmissionStudentOut(BaseModel):
+    id: int
+    problem_id: int
+    language: str
+    status: str  # queued / running / finished
+    verdict: str | None
+    passed_count: int | None
+    total_count: int | None
+    time_ms: int | None
+    error_message: str | None  # only from PUBLIC test cases
+    created_at: datetime
+    results: list[StudentResultOut]
+
+
+class SubmissionListItemOut(BaseModel):
+    id: int
+    problem_id: int
+    language: str
+    status: str
+    verdict: str | None
+    passed_count: int | None
+    total_count: int | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# What STAFF sees
+class StaffResultOut(BaseModel):
+    position: int
+    test_case_id: int | None
+    is_public: bool
+    verdict: str
+    time_ms: int
+    stderr: str
+
+    model_config = {"from_attributes": True}
+
+
+class SubmissionStaffOut(BaseModel):
+    id: int
+    user_id: int
+    problem_id: int
+    language: str
+    code: str
+    status: str
+    verdict: str | None
+    passed_count: int
+    total_count: int
+    score: float | None
+    time_ms: int | None
+    attempts: int
+    created_at: datetime
+    finished_at: datetime | None
+    results: list[StaffResultOut]
+
+    model_config = {"from_attributes": True}
