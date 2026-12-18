@@ -195,3 +195,51 @@ class SubmissionStaffOut(BaseModel):
     results: list[StaffResultOut]
 
     model_config = {"from_attributes": True}
+
+
+# ----- Run button and autosave -----
+class RunIn(BaseModel):
+    language: Literal["python"]
+    code: str = Field(min_length=1, max_length=64_000)
+    custom_input: str | None = Field(default=None, max_length=100_000)
+
+
+class RunCaseOut(BaseModel):  # public test cases only, so showing everything is safe
+    position: int
+    input_data: str
+    expected_output: str
+    actual_output: str
+    verdict: str
+    time_ms: int
+    stderr: str
+
+
+class CustomRunOut(BaseModel):
+    input_data: str
+    output: str
+    verdict: str
+    time_ms: int
+    stderr: str
+
+
+class RunOut(BaseModel):
+    results: list[RunCaseOut]
+    custom: CustomRunOut | None
+
+
+class DraftIn(BaseModel):
+    code: str = Field(max_length=64_000)
+
+
+class DraftOut(BaseModel):
+    code: str | None
+    updated_at: datetime | None
+
+
+class StaffDraftOut(BaseModel):
+    user_id: int
+    full_name: str
+    email: str
+    language: str
+    code: str
+    updated_at: datetime

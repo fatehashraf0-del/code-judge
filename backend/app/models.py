@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer,
-                        String, Text, text)
+                        String, Text, UniqueConstraint, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -121,3 +121,18 @@ class SubmissionResult(Base):
     verdict: Mapped[str] = mapped_column(String(30))
     time_ms: Mapped[int] = mapped_column(Integer, default=0)
     stderr: Mapped[str] = mapped_column(Text, default="")  # staff only, and public tests only for students
+
+
+class Draft(Base):
+    """Autosaved work-in-progress code, one per student, problem and language.
+    Stored on the server so teachers can see unsubmitted drafts."""
+
+    __tablename__ = "drafts"
+    __table_args__ = (UniqueConstraint("user_id", "problem_id", "language", name="uq_draft"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id"), index=True)
+    language: Mapped[str] = mapped_column(String(20))
+    code: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

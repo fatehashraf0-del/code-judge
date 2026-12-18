@@ -82,6 +82,22 @@ def get_my_submission(submission_id: int, user: User = Depends(get_current_user)
     return student_view(sub)
 
 
+@student_router.get("/my/problem-status", response_model=dict[str, str])
+def my_problem_status(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """For each problem the student has touched: 'attempted' or 'solved'.
+    Problems missing from the answer are 'not attempted'."""
+    rows = db.execute(select(Submission.problem_id, Submission.verdict)
+                      .where(Submission.user_id == user.id)).all()
+    status: dict[str, str] = {}
+    for problem_id, verdict in rows:
+        key = str(problem_id)
+        if verdict == "accepted":
+            status[key] = "solved"
+        else:
+            status.setdefault(key, "attempted")
+    return status
+
+
 # ---------------- STAFF ----------------
 @staff_router.get("", response_model=list[SubmissionStaffOut])
 def list_submissions_staff(problem_id: int | None = None, user: User = Depends(staff_only),
